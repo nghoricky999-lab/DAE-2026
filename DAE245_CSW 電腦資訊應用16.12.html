@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>比卡超 PIKACHU #0025 | 互動寶可夢圖鑑</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Tone.js 製作音效 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- 引入 Google Fonts: Noto Sans TC 與 Montserrat -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- 引入 Font Awesome 圖示 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        pikaYellow: '#FFD700',
+                        pikaBright: '#FFEA00',
+                        pikaDark: '#E6B800',
+                        pikaRed: '#FF3B30',
+                        pikaBrown: '#5C3A21',
+                        pikaBlack: '#1C1C1E',
+                    },
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                        display: ['"Montserrat"', '"Noto Sans TC"', 'sans-serif'],
+                    },
+                    animation: {
+                        'float': 'float 3s ease-in-out infinite',
+                        'pulse-fast': 'pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'wiggle': 'wiggle 0.5s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-12px)' },
+                        },
+                        wiggle: {
+                            '0%, 100%': { transform: 'rotate(-3deg)' },
+                            '50%': { transform: 'rotate(3deg)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #FFFDF0;
+            color: #1C1C1E;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* 背景動態網格與電氣光暈 */
+        .bg-electric-pattern {
+            background-image: radial-gradient(#FFD700 1.5px, transparent 1.5px), radial-gradient(#FFD700 1.5px, #FFFDF0 1.5px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+        }
+
+        /* 全螢幕閃電特效遮罩 */
+        #thunderbolt-overlay {
+            pointer-events: none;
+            transition: opacity 0.15s ease-out;
+        }
+
+        /* 畫面震動效果 */
+        @keyframes screen-shake {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            15% { transform: translate(-8px, -6px) rotate(-1deg); }
+            30% { transform: translate(8px, 6px) rotate(1deg); }
+            45% { transform: translate(-6px, 8px) rotate(-0.5deg); }
+            60% { transform: translate(6px, -8px) rotate(0.5deg); }
+            75% { transform: translate(-4px, -4px) rotate(0deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+
+        .shake-active {
+            animation: screen-shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        /* 招式動畫特效 */
+        @keyframes quick-dash {
+            0% { transform: translateX(0) scale(1); filter: blur(0px); }
+            30% { transform: translateX(-30px) scale(0.95); }
+            60% { transform: translateX(60px) scale(1.1); filter: blur(3px); }
+            100% { transform: translateX(0) scale(1); filter: blur(0px); }
+        }
+        .anim-quick-attack {
+            animation: quick-dash 0.5s ease-in-out;
+        }
+
+        @keyframes iron-tail-spin {
+            0% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(360deg) scale(1.2); filter: drop-shadow(0 0 15px #94a3b8); }
+            100% { transform: rotate(720deg) scale(1); }
+        }
+        .anim-iron-tail {
+            animation: iron-tail-spin 0.7s ease-out;
+        }
+
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FFFDF0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #FFD700;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #E6B800;
+        }
+    </style>
+</head>
+<body class="bg-electric-pattern relative selection:bg-pikaYellow selection:text-pikaBlack">
+
+    <!-- 全螢幕閃電 Canvas 與閃光層 -->
+    <canvas id="lightning-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-50"></canvas>
+    <div id="flash-overlay" class="fixed inset-0 bg-yellow-200 opacity-0 pointer-events-none z-40 transition-opacity duration-100"></div>
+
+    <!-- 頂部導航列 -->
+    <nav class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b-2 border-pikaYellow shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <div class="w-8 h-8 rounded-full bg-pikaYellow border-2 border-pikaBlack flex items-center justify-center shadow-inner">
+                    <i class="fa-solid fa-bolt text-pikaBlack text-sm"></i>
+                </div>
+                <span class="font-display font-black text-xl tracking-tight text-pikaBlack">POKÉDEX <span class="text-pikaRed">#0025</span></span>
+            </div>
+            
+            <!-- 導航連結 (桌面版) -->
+            <div class="hidden md:flex space-x-6 font-bold text-sm text-gray-700">
+                <a href="#hero" class="hover:text-pikaDark transition">首頁</a>
+                <a href="#pokedex" class="hover:text-pikaDark transition">圖鑑數據</a>
+                <a href="#moves" class="hover:text-pikaDark transition">經典招式</a>
+                <a href="#trivia" class="hover:text-pikaDark transition">趣味冷知識</a>
+                <a href="#minigame" class="hover:text-pikaDark transition text-pikaRed"><i class="fa-solid fa-gamepad mr-1"></i>充電互動</a>
+            </div>
+
+            <!-- 音效開關按鈕 -->
+            <button id="sound-toggle" class="px-3 py-1.5 rounded-full bg-gray-100 hover:bg-pikaYellow/30 border border-gray-300 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer" title="開啟/關閉音效">
+                <i id="sound-icon" class="fa-solid fa-volume-high text-pikaBlack"></i>
+                <span id="sound-text">音效：開</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- 1. 頁首橫幅 (Hero Section) -->
+    <header id="hero" class="relative pt-10 pb-16 md:pt-16 md:pb-24 overflow-hidden">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="bg-gradient-to-br from-pikaBright via-pikaYellow to-amber-400 rounded-3xl p-6 sm:p-10 md:p-14 shadow-2xl border-4 border-pikaBlack relative overflow-hidden">
+                <!-- 裝飾性背景閃電 SVG -->
+                <svg class="absolute -right-10 -bottom-10 w-72 h-72 text-white/25 transform rotate-12 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+                </svg>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+                    <!-- 左側文字區 -->
+                    <div class="lg:col-span-7 text-center lg:text-left space-y-5">
+                        <div class="inline-flex items-center space-x-2 bg-pikaBlack text-pikaYellow px-4 py-1.5 rounded-full font-display font-bold text-sm tracking-wider shadow-md">
+                            <span>No. 0025</span>
+                            <span>•</span>
+                            <span class="flex items-center gap-1"><i class="fa-solid fa-bolt"></i> 電屬性</span>
+                        </div>
+
+                        <h1 class="font-display font-black text-5xl sm:text-6xl md:text-7xl text-pikaBlack tracking-tight leading-none">
+                            比卡超
+                            <span class="block text-2xl sm:text-3xl md:text-4xl font-extrabold text-pikaBrown mt-2 tracking-widest">PIKACHU</span>
+                        </h1>
+
+                        <p class="text-base sm:text-lg font-medium text-pikaBlack/90 max-w-xl mx-auto lg:mx-0 leading-relaxed">
+                            臉頰兩側有小小的電力袋。遇到危機時會放電保護自己，亦是小智最忠實的冒險拍檔！
+                        </p>
+
+                        <!-- 互動按鈕群組 -->
+                        <div class="pt-2 flex flex-wrap justify-center lg:justify-start gap-4">
+                            <button onclick="triggerThunderbolt()" class="group relative inline-flex items-center justify-center px-6 py-3.5 font-black text-white bg-pikaRed rounded-2xl border-2 border-pikaBlack shadow-[4px_4px_0px_#1C1C1E] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_#1C1C1E] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all cursor-pointer">
+                                <i class="fa-solid fa-bolt-lightning mr-2 text-pikaYellow group-hover:animate-ping"></i>
+                                發射十萬伏特！
+                            </button>
+
+                            <button onclick="toggleGenderForm()" class="inline-flex items-center justify-center px-5 py-3.5 font-bold text-pikaBlack bg-white rounded-2xl border-2 border-pikaBlack shadow-[4px_4px_0px_#1C1C1E] hover:bg-yellow-50 hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_#1C1C1E] transition-all cursor-pointer">
+                                <i id="gender-icon" class="fa-solid fa-mars text-blue-600 mr-2 text-lg"></i>
+                                <span id="gender-btn-text">切換：雄性（閃電尾）</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 右側比卡超動態 SVG 插畫 -->
+                    <div class="lg:col-span-5 flex flex-col items-center justify-center">
+                        <div id="hero-pika-container" onclick="petPikachuHero()" class="relative w-64 h-64 sm:w-80 sm:h-80 flex items-center justify-center cursor-pointer animate-float select-none group" title="點擊摸摸比卡超！">
+                            <!-- 光環 -->
+                            <div class="absolute inset-4 bg-white/40 rounded-full blur-xl group-hover:bg-white/70 transition"></div>
+                            
+                            <!-- 精緻向量比卡超 SVG -->
+                            <svg id="pikachu-svg" viewBox="0 0 300 300" class="w-full h-full drop-shadow-2xl relative z-10 overflow-visible">
+                                <!-- 尾巴 (可切換雄性/雌性) -->
+                                <g id="pika-tail" class="origin-bottom-left transition-transform duration-300 group-hover:rotate-6">
+                                    <!-- 雄性閃電尾預設 -->
+                                    <path d="M195 210 L235 190 L225 160 L265 135 L250 95 L285 75 L260 120 L275 150 L235 175 L245 200 L200 225 Z" fill="#FFD700" stroke="#1C1C1E" stroke-width="5" stroke-linejoin="round"/>
+                                    <!-- 尾巴根部啡色 -->
+                                    <path d="M195 210 L215 200 L220 215 L200 225 Z" fill="#5C3A21" stroke="#1C1C1E" stroke-width="4" stroke-linejoin="round"/>
+                                    <!-- 雌性愛心尾末端遮罩/形狀 (預設隱藏) -->
+                                    <path id="female-tail-tip" class="hidden" d="M250 95 C245 75, 270 65, 278 82 C286 65, 305 78, 292 100 L268 122 Z" fill="#FFD700" stroke="#1C1C1E" stroke-width="5" stroke-linejoin="round"/>
+                                </g>
+
+                                <!-- 左耳 -->
+                                <g class="origin-bottom transition-transform duration-300 group-hover:-rotate-6">
+                                    <path d="M105 110 C80 65, 65 30, 60 20 C75 25, 105 55, 125 98 Z" fill="#FFD700" stroke="#1C1C1E" stroke-width="5" stroke-linejoin="round"/>
+                                    <path d="M60 20 C68 23, 80 35, 90 50 L72 58 C65 42, 62 28, 60 20 Z" fill="#1C1C1E"/>
+                                </g>
+
+                                <!-- 右耳 -->
+                                <g class="origin-bottom transition-transform duration-300 group-hover:rotate-6">
+                                    <path d="M180 105 C205 60, 230 30, 242 22 C238 38, 220 75, 195 112 Z" fill="#FFD700" stroke="#1C1C1E" stroke-width="5" stroke-linejoin="round"/>
+                                    <path d="M242 22 C239 32, 230 48, 220 62 L205 52 C218 38, 232 27, 242 22 Z" fill="#1C1C1E"/>
+                                </g>
+
+                                <!-- 身體與頭部輪廓 -->
+                                <path d="M100 130 C100 95, 195 95, 195 130 C205 155, 215 195, 205 235 C195 255, 105 255, 95 235 C85 195, 95 155, 100 130 Z" fill="#FFD700" stroke="#1C1C1E" stroke-width="5" stroke-linejoin="round"/>
+
+                                <!-- 左眼 -->
+                                <circle cx="123" cy="142" r="11" fill="#1C1C1E"/>
+                                <circle cx="126" cy="138" r="4" fill="#FFFFFF"/>
+
+                                <!-- 右眼 -->
+                                <circle cx="172" cy="142" r="11" fill="#1C1C1E"/>
+                                <circle cx="169" cy="138" r="4" fill="#FFFFFF"/>
+
+                                <!-- 鼻子 -->
+                                <polygon points="145,152 151,152 148,156" fill="#1C1C1E"/>
+
+                                <!-- 嘴巴 (微笑) -->
+                                <path d="M134 163 Q141 170 148 163 Q155 170 162 163" fill="none" stroke="#1C1C1E" stroke-width="3.5" stroke-linecap="round"/>
+
+                                <!-- 左紅臉頰 (放電時發光) -->
+                                <circle id="cheek-left" cx="107" cy="164" r="14" fill="#FF3B30" stroke="#1C1C1E" stroke-width="3" class="transition-all duration-200"/>
+                                <!-- 右紅臉頰 -->
+                                <circle id="cheek-right" cx="188" cy="164" r="14" fill="#FF3B30" stroke="#1C1C1E" stroke-width="3" class="transition-all duration-200"/>
+
+                                <!-- 左手 -->
+                                <path d="M105 185 C115 195, 130 195, 135 185" fill="none" stroke="#1C1C1E" stroke-width="4" stroke-linecap="round"/>
+                                <!-- 右手 -->
+                                <path d="M190 185 C180 195, 165 195, 160 185" fill="none" stroke="#1C1C1E" stroke-width="4" stroke-linecap="round"/>
+
+                                <!-- 左腳 -->
+                                <ellipse cx="118" cy="248" rx="14" ry="7" fill="#FFD700" stroke="#1C1C1E" stroke-width="4"/>
+                                <!-- 右腳 -->
+                                <ellipse cx="178" cy="248" rx="14" ry="7" fill="#FFD700" stroke="#1C1C1E" stroke-width="4"/>
+                            </svg>
+
+                            <!-- 互動提示氣泡 -->
+                            <span class="absolute -top-2 right-2 bg-white text-pikaBlack text-xs font-bold px-3 py-1 rounded-full border-2 border-pikaBlack shadow-md animate-bounce">
+                                Pika! 點擊我 ⚡
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 2. 基本資料與圖鑑數據 (Pokédex Data) -->
+    <section id="pokedex" class="py-12 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center space-x-3 mb-8">
+            <div class="w-4 h-8 bg-pikaRed rounded-full border-2 border-pikaBlack"></div>
+            <h2 class="font-display font-black text-3xl sm:text-4xl text-pikaBlack">圖鑑數據 & 進化鏈</h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- 基本屬性與特性卡片 -->
+            <div class="lg:col-span-5 bg-white rounded-3xl p-6 sm:p-8 border-4 border-pikaBlack shadow-[6px_6px_0px_#FFD700] flex flex-col justify-between">
+                <div>
+                    <h3 class="font-bold text-xl text-pikaBlack border-b-2 border-gray-100 pb-3 mb-5 flex items-center justify-between">
+                        <span>基本資料</span>
+                        <span class="text-xs bg-yellow-100 text-pikaBrown px-2.5 py-1 rounded-lg font-bold">關都地區</span>
+                    </h3>
+
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <div class="bg-gray-50 p-4 rounded-2xl border border-gray-200">
+                            <p class="text-xs text-gray-500 font-bold mb-1">分類</p>
+                            <p class="font-black text-lg text-pikaBlack">鼠寶可夢</p>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-2xl border border-gray-200">
+                            <p class="text-xs text-gray-500 font-bold mb-1">屬性</p>
+                            <span class="inline-flex items-center px-3 py-0.5 rounded-full text-sm font-black bg-pikaYellow text-pikaBlack border border-pikaBlack">
+                                <i class="fa-solid fa-bolt mr-1"></i> 電
+                            </span>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-2xl border border-gray-200">
+                            <p class="text-xs text-gray-500 font-bold mb-1">身高</p>
+                            <p class="font-display font-black text-xl text-pikaBlack">0.4 <span class="text-sm font-normal">m</span></p>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-2xl border border-gray-200">
+                            <p class="text-xs text-gray-500 font-bold mb-1">體重</p>
+                            <p class="font-display font-black text-xl text-pikaBlack">6.0 <span class="text-sm font-normal">kg</span></p>
+                        </div>
+                    </div>
+
+                    <!-- 特性說明 -->
+                    <div class="space-y-3">
+                        <p class="text-xs text-gray-500 font-bold">寶可夢特性</p>
+                        <div class="bg-yellow-50/80 p-3.5 rounded-2xl border border-pikaYellow">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-black text-pikaBlack">靜電 (Static)</span>
+                                <span class="text-[11px] font-bold bg-white px-2 py-0.5 rounded border border-gray-300">一般特性</span>
+                            </div>
+                            <p class="text-xs text-gray-600">身上帶有靜電，有時會令接觸到自己的對手陷入麻痺狀態。</p>
+                        </div>
+                        <div class="bg-red-50/70 p-3.5 rounded-2xl border border-red-200">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="font-black text-pikaRed">避雷針 (Lightning Rod)</span>
+                                <span class="text-[11px] font-bold bg-pikaRed text-white px-2 py-0.5 rounded">隱藏特性</span>
+                            </div>
+                            <p class="text-xs text-gray-600">將電屬性的招式吸引到自己身上，不會受到傷害，反而會提高特攻。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 六維種族值 (Base Stats) -->
+            <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border-4 border-pikaBlack shadow-[6px_6px_0px_#1C1C1E]">
+                <div class="flex flex-wrap items-center justify-between border-b-2 border-gray-100 pb-3 mb-6 gap-2">
+                    <h3 class="font-bold text-xl text-pikaBlack">種族值能力分佈</h3>
+                    <span class="font-display font-black text-sm bg-pikaBlack text-pikaYellow px-3 py-1 rounded-full">
+                        總和：320
+                    </span>
+                </div>
+
+                <div class="space-y-4" id="stats-container">
+                    <!-- HP -->
+                    <div>
+                        <div class="flex justify-between text-sm font-bold mb-1">
+                            <span class="text-gray-700">HP (體力)</span>
+                            <span class="font-display font-black text-pikaBlack">35</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-3.5 overflow-hidden border border-gray-300">
+                            <div class="bg-green-500 h-full rounded-full transition-all duration-1000" style="width: 25%"></div>
+                        </div>
+                    </div>
+
+                    <!-- 攻擊 -->
+                    <div>
+                        <div class="flex justify-between text-sm font-bold mb-1">
+                            <span class="text-gray-700">攻擊 (Attack)</span>
+                            <span class="font-display font-black text-pikaBlack">55</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-3.5 overflow-hidden border border-gray-300">
+                            <div class="bg-pikaYellow h-full rounded-full transition-all duration-1000" style="width: 42%"></div>
+                        </div>
+                    </div>
+
+                    <!-- 防禦 -->
+                    <div>
+                        <div class="flex justify-between text-sm font-bold mb-1">
+                            <span class="text-gray-700">防禦 (Defense)</span>
+                            <span class="font-display font-black text-pikaBlack">40</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-3.5 overflow-hidden border border-gray-300">
+                            <div class="bg-orange-400 h-full rounded-full transition-all duration-1000" style="width: 30%"></div>
+                        </div>
+                    </div>
+
+                    <!-- 特攻 -->
+                    <div>
+                        <div class="flex justify-between text-sm font-bold mb-1">
+                            <span class="text-gray-700">特攻 (Sp. Atk)</span>
+                            <span class="font-display font-black text-pikaBlack">50</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-3.5 overflow-hidden border border-gray-300">
+                            <div class="bg-sky-400 h-full rounded-full transition-all duration-1000" style="width: 38%"></div>
+                        </div>
+                    </div>
+
+                    <!-- 特防 -->
+                    <div>
+                        <div class="flex justify-between text-sm font-bold mb-1">
+                            <span class="text-gray-700">特防 (Sp. Def)</span>
+                            <span class="font-display font-black text-pikaBlack">50</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-3.5 overflow-hidden border border-gray-300">
+                            <div class="bg-indigo-400 h-full rounded-full transition-all duration-1000" style="width: 38%"></div>
+                        </div>
+                    </div>
+
+                    <!-- 速度 -->
+                    <div>
+                        <div class="flex justify-between text-sm font-bold mb-1">
+                            <span class="text-pikaRed flex items-center gap-1"><i class="fa-solid fa-gauge-high"></i> 速度 (Speed) — 最強項！</span>
+                            <span class="font-display font-black text-pikaRed">90</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-4 overflow-hidden border border-pikaBlack">
+                            <div class="bg-gradient-to-r from-pikaYellow to-pikaRed h-full rounded-full transition-all duration-1000" style="width: 72%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 p-3.5 bg-gray-50 rounded-2xl border border-gray-200 text-xs text-gray-600 flex items-center gap-3">
+                    <i class="fa-solid fa-lightbulb text-pikaDark text-lg"></i>
+                    <span>小貼士：如果讓比卡超攜帶專用道具<strong>「電氣珠」</strong>，牠的攻擊與特攻將會直接翻倍！</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 進化鏈 (Evolution Chain) -->
+        <div class="mt-8 bg-white rounded-3xl p-6 sm:p-8 border-4 border-pikaBlack shadow-lg">
+            <h3 class="font-bold text-xl text-pikaBlack mb-6 text-center sm:text-left">進化路線圖</h3>
+            <div class="flex flex-col md:flex-row items-center justify-around gap-6">
+                
+                <!-- 1. 比超 -->
+                <div class="flex flex-col items-center text-center group">
+                    <div class="w-28 h-28 rounded-full bg-yellow-100 border-4 border-gray-300 group-hover:border-pikaYellow flex items-center justify-center p-3 transition shadow-sm">
+                        <!-- 簡約比超圖示 -->
+                        <svg viewBox="0 0 100 100" class="w-20 h-20">
+                            <polygon points="20,45 10,10 42,30" fill="#FFD700" stroke="#1C1C1E" stroke-width="4"/>
+                            <polygon points="80,45 90,10 58,30" fill="#FFD700" stroke="#1C1C1E" stroke-width="4"/>
+                            <circle cx="50" cy="60" r="28" fill="#FFF176" stroke="#1C1C1E" stroke-width="4"/>
+                            <circle cx="40" cy="56" r="4" fill="#1C1C1E"/>
+                            <circle cx="60" cy="56" r="4" fill="#1C1C1E"/>
+                            <circle cx="33" cy="65" r="5" fill="#FF8A80"/>
+                            <circle cx="67" cy="65" r="5" fill="#FF8A80"/>
+                        </svg>
+                    </div>
+                    <span class="text-xs font-bold text-gray-400 mt-2">#0172</span>
+                    <h4 class="font-black text-lg text-pikaBlack">比超</h4>
+                    <span class="text-xs bg-gray-100 px-2.5 py-0.5 rounded-full text-gray-600 mt-1">幼年寶可夢</span>
+                </div>
+
+                <!-- 箭咀 1 -->
+                <div class="flex flex-col items-center">
+                    <div class="px-3 py-1 bg-pink-100 text-pink-700 border border-pink-300 rounded-full text-xs font-bold mb-1">
+                        <i class="fa-solid fa-heart mr-1"></i>高親密度升級
+                    </div>
+                    <i class="fa-solid fa-arrow-right text-2xl text-pikaBlack hidden md:block"></i>
+                    <i class="fa-solid fa-arrow-down text-2xl text-pikaBlack md:hidden"></i>
+                </div>
+
+                <!-- 2. 比卡超 (主角高亮) -->
+                <div class="flex flex-col items-center text-center relative">
+                    <span class="absolute -top-3 bg-pikaRed text-white text-[10px] font-black px-2.5 py-0.5 rounded-full border border-pikaBlack z-10">目前形態</span>
+                    <div class="w-32 h-32 rounded-full bg-pikaYellow border-4 border-pikaBlack flex items-center justify-center p-3 shadow-md">
+                        <svg viewBox="0 0 100 100" class="w-24 h-24">
+                            <path d="M28 45 L15 12 L42 35 Z" fill="#FFD700" stroke="#1C1C1E" stroke-width="4"/>
+                            <path d="M15 12 L22 25 L30 21 Z" fill="#1C1C1E"/>
+                            <path d="M72 45 L85 12 L58 35 Z" fill="#FFD700" stroke="#1C1C1E" stroke-width="4"/>
+                            <path d="M85 12 L78 25 L70 21 Z" fill="#1C1C1E"/>
+                            <circle cx="50" cy="60" r="30" fill="#FFD700" stroke="#1C1C1E" stroke-width="4"/>
+                            <circle cx="39" cy="55" r="4.5" fill="#1C1C1E"/>
+                            <circle cx="61" cy="55" r="4.5" fill="#1C1C1E"/>
+                            <circle cx="31" cy="65" r="6" fill="#FF3B30"/>
+                            <circle cx="69" cy="65" r="6" fill="#FF3B30"/>
+                        </svg>
+                    </div>
+                    <span class="text-xs font-bold text-pikaBrown mt-2">#0025</span>
+                    <h4 class="font-black text-xl text-pikaBlack">比卡超</h4>
+                    <span class="text-xs bg-pikaYellow/40 px-2.5 py-0.5 rounded-full text-pikaBlack font-bold mt-1">鼠寶可夢</span>
+                </div>
+
+                <!-- 箭咀 2 -->
+                <div class="flex flex-col items-center">
+                    <div class="px-3 py-1 bg-amber-100 text-amber-800 border border-amber-300 rounded-full text-xs font-bold mb-1">
+                        <i class="fa-solid fa-gem mr-1"></i>使用「雷之石」
+                    </div>
+                    <i class="fa-solid fa-arrow-right text-2xl text-pikaBlack hidden md:block"></i>
+                    <i class="fa-solid fa-arrow-down text-2xl text-pikaBlack md:hidden"></i>
+                </div>
+
+                <!-- 3. 雷超 -->
+                <div class="flex flex-col items-center text-center group">
+                    <div class="w-28 h-28 rounded-full bg-orange-100 border-4 border-gray-300 group-hover:border-orange-500 flex items-center justify-center p-3 transition shadow-sm">
+                        <svg viewBox="0 0 100 100" class="w-20 h-20">
+                            <path d="M25 45 C5 25, 10 10, 28 22" fill="none" stroke="#5C3A21" stroke-width="6" stroke-linecap="round"/>
+                            <path d="M75 45 C95 25, 90 10, 72 22" fill="none" stroke="#5C3A21" stroke-width="6" stroke-linecap="round"/>
+                            <circle cx="50" cy="60" r="29" fill="#FF9800" stroke="#1C1C1E" stroke-width="4"/>
+                            <circle cx="40" cy="55" r="4" fill="#1C1C1E"/>
+                            <circle cx="60" cy="55" r="4" fill="#1C1C1E"/>
+                            <circle cx="32" cy="65" r="6" fill="#FFEA00"/>
+                            <circle cx="68" cy="65" r="6" fill="#FFEA00"/>
+                        </svg>
+                    </div>
+                    <span class="text-xs font-bold text-gray-400 mt-2">#0026</span>
+                    <h4 class="font-black text-lg text-pikaBlack">雷超</h4>
+                    <span class="text-xs bg-gray-100 px-2.5 py-0.5 rounded-full text-gray-600 mt-1">鼠寶可夢</span>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. 經典招式介紹 (Signature Moves) -->
+    <section id="moves" class="py-12 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-2">
+            <div class="flex items-center space-x-3">
+                <div class="w-4 h-8 bg-pikaYellow rounded-full border-2 border-pikaBlack"></div>
+                <h2 class="font-display font-black text-3xl sm:text-4xl text-pikaBlack">經典招式庫</h2>
+            </div>
+            <p class="text-sm font-bold text-gray-600"><i class="fa-solid fa-hand-pointer text-pikaRed mr-1"></i> 點擊招式卡片，親自體驗技能特效！</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- 招式 1：十萬伏特 -->
+            <div onclick="executeMove('thunderbolt')" class="bg-white rounded-3xl p-6 border-4 border-pikaBlack shadow-[5px_5px_0px_#FFD700] hover:-translate-y-1.5 hover:shadow-[8px_8px_0px_#FFD700] transition-all cursor-pointer group flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="px-3 py-1 rounded-full text-xs font-black bg-pikaYellow text-pikaBlack border border-pikaBlack">電屬性</span>
+                        <span class="text-xs font-bold text-gray-400">威力 90</span>
+                    </div>
+                    <div class="w-14 h-14 rounded-2xl bg-yellow-100 border-2 border-pikaBlack flex items-center justify-center mb-4 group-hover:scale-110 transition">
+                        <i class="fa-solid fa-bolt-lightning text-2xl text-amber-500"></i>
+                    </div>
+                    <h3 class="font-black text-xl text-pikaBlack mb-2">十萬伏特</h3>
+                    <p class="text-xs text-gray-600 leading-relaxed">向對手發出強烈的電擊進行攻擊。比卡超最具代表性的招牌必殺技！</p>
+                </div>
+                <div class="mt-5 pt-3 border-t border-gray-100 flex items-center justify-between text-xs font-black text-pikaDark">
+                    <span>點擊施放</span>
+                    <i class="fa-solid fa-play"></i>
+                </div>
+            </div>
+
+            <!-- 招式 2：電光一閃 -->
+            <div onclick="executeMove('quickattack')" class="bg-white rounded-3xl p-6 border-4 border-pikaBlack shadow-[5px_5px_0px_#94A3B8] hover:-translate-y-1.5 hover:shadow-[8px_8px_0px_#94A3B8] transition-all cursor-pointer group flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="px-3 py-1 rounded-full text-xs font-black bg-gray-200 text-gray-800 border border-pikaBlack">一般屬性</span>
+                        <span class="text-xs font-bold text-gray-400">先制 +1</span>
+                    </div>
+                    <div class="w-14 h-14 rounded-2xl bg-gray-100 border-2 border-pikaBlack flex items-center justify-center mb-4 group-hover:translate-x-2 transition">
+                        <i class="fa-solid fa-wind text-2xl text-gray-600"></i>
+                    </div>
+                    <h3 class="font-black text-xl text-pikaBlack mb-2">電光一閃</h3>
+                    <p class="text-xs text-gray-600 leading-relaxed">以迅雷不及掩耳的速度撲向對手，必定能夠發動先制攻擊。</p>
+                </div>
+                <div class="mt-5 pt-3 border-t border-gray-100 flex items-center justify-between text-xs font-black text-gray-600">
+                    <span>點擊施放</span>
+                    <i class="fa-solid fa-play"></i>
+                </div>
+            </div>
+
+            <!-- 招式 3：鐵尾 -->
+            <div onclick="executeMove('irontail')" class="bg-white rounded-3xl p-6 border-4 border-pikaBlack shadow-[5px_5px_0px_#64748B] hover:-translate-y-1.5 hover:shadow-[8px_8px_0px_#64748B] transition-all cursor-pointer group flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="px-3 py-1 rounded-full text-xs font-black bg-slate-600 text-white border border-pikaBlack">鋼屬性</span>
+                        <span class="text-xs font-bold text-gray-400">威力 100</span>
+                    </div>
+                    <div class="w-14 h-14 rounded-2xl bg-slate-100 border-2 border-pikaBlack flex items-center justify-center mb-4 group-hover:rotate-45 transition">
+                        <i class="fa-solid fa-shield-halved text-2xl text-slate-700"></i>
+                    </div>
+                    <h3 class="font-black text-xl text-pikaBlack mb-2">鐵尾</h3>
+                    <p class="text-xs text-gray-600 leading-relaxed">將堅硬如鋼鐵的尾巴甩向對手進行猛擊，有時會降低對手的防禦。</p>
+                </div>
+                <div class="mt-5 pt-3 border-t border-gray-100 flex items-center justify-between text-xs font-black text-slate-700">
+                    <span>點擊施放</span>
+                    <i class="fa-solid fa-play"></i>
+                </div>
+            </div>
+
+            <!-- 招式 4：電球 -->
+            <div onclick="executeMove('electroball')" class="bg-white rounded-3xl p-6 border-4 border-pikaBlack shadow-[5px_5px_0px_#FF3B30] hover:-translate-y-1.5 hover:shadow-[8px_8px_0px_#FF3B30] transition-all cursor-pointer group flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="px-3 py-1 rounded-full text-xs font-black bg-pikaYellow text-pikaBlack border border-pikaBlack">電屬性</span>
+                        <span class="text-xs font-bold text-gray-400">速度差威力</span>
+                    </div>
+                    <div class="w-14 h-14 rounded-2xl bg-amber-100 border-2 border-pikaBlack flex items-center justify-center mb-4 group-hover:scale-125 transition">
+                        <i class="fa-solid fa-sun text-2xl text-orange-500"></i>
+                    </div>
+                    <h3 class="font-black text-xl text-pikaBlack mb-2">電球</h3>
+                    <p class="text-xs text-gray-600 leading-relaxed">用尾巴凝聚高壓電氣球砸向對手。比對手速度越快，招式威力就越大！</p>
+                </div>
+                <div class="mt-5 pt-3 border-t border-gray-100 flex items-center justify-between text-xs font-black text-pikaRed">
+                    <span>點擊施放</span>
+                    <i class="fa-solid fa-play"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- 招式動態演示回饋框 -->
+        <div id="move-feedback-banner" class="mt-6 bg-pikaBlack text-white rounded-2xl p-4 flex items-center justify-between border-2 border-pikaYellow shadow-md">
+            <div class="flex items-center space-x-3">
+                <span class="w-3 h-3 rounded-full bg-pikaYellow animate-ping"></span>
+                <span id="move-status-text" class="font-bold text-sm sm:text-base">比卡超準備好戰鬥了！請選擇上方招式。</span>
+            </div>
+            <span class="text-xs text-pikaYellow font-display hidden sm:inline">BATTLE LOG</span>
+        </div>
+    </section>
+
+    <!-- 4. 趣味冷知識與歷史 (Trivia & History) -->
+    <section id="trivia" class="py-12 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center space-x-3 mb-8">
+            <div class="w-4 h-8 bg-pikaBlack rounded-full"></div>
+            <h2 class="font-display font-black text-3xl sm:text-4xl text-pikaBlack">比卡超冷知識檔案</h2>
+        </div>
+
+        <div class="bg-white rounded-3xl border-4 border-pikaBlack overflow-hidden shadow-xl">
+            <!-- 分頁標籤按鈕 -->
+            <div class="flex flex-wrap border-b-4 border-pikaBlack bg-gray-100">
+                <button onclick="switchTrivia(0)" id="tab-0" class="trivia-tab flex-1 py-4 px-4 font-black text-sm sm:text-base bg-pikaYellow text-pikaBlack border-r-2 border-pikaBlack cursor-pointer transition">
+                    🎨 誕生與設計秘密
+                </button>
+                <button onclick="switchTrivia(1)" id="tab-1" class="trivia-tab flex-1 py-4 px-4 font-black text-sm sm:text-base text-gray-600 hover:bg-yellow-50 border-r-2 border-pikaBlack cursor-pointer transition">
+                    🍅 摯愛食物：番茄醬
+                </button>
+                <button onclick="switchTrivia(2)" id="tab-2" class="trivia-tab flex-1 py-4 px-4 font-black text-sm sm:text-base text-gray-600 hover:bg-yellow-50 cursor-pointer transition">
+                    ❤️ 雌雄尾巴大不同
+                </button>
+            </div>
+
+            <!-- 內容展示區 -->
+            <div class="p-6 sm:p-10">
+                <!-- 內容 0 -->
+                <div id="trivia-content-0" class="trivia-panel grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    <div class="md:col-span-4 flex justify-center">
+                        <div class="w-40 h-40 rounded-3xl bg-yellow-100 border-4 border-pikaBlack flex flex-col items-center justify-center p-4 text-center shadow-inner">
+                            <i class="fa-solid fa-paintbrush text-4xl text-pikaBrown mb-2"></i>
+                            <span class="font-black text-sm text-pikaBlack">原型竟然是<br>「松鼠」與「大福」？</span>
+                        </div>
+                    </div>
+                    <div class="md:col-span-8 space-y-3">
+                        <h3 class="font-black text-2xl text-pikaBlack">由設計師西田敦子創造的全球偶像</h3>
+                        <p class="text-gray-700 leading-relaxed">
+                            雖然圖鑑上寫著「鼠寶可夢」，但設計師<strong>西田敦子</strong>在受訪時透露，當初設計比卡超的靈感其實來自<strong>松鼠</strong>！因為松鼠會把食物塞進臉頰裡鼓鼓的，非常可愛，所以才在比卡超臉頰加上了儲存電力的紅色電氣袋。
+                        </p>
+                        <p class="text-gray-700 leading-relaxed">
+                            至於「Pikachu」這個名字，則結合了日文電光閃爍的擬聲詞「Pika（ピカ）」與老鼠叫聲「Chu（チュウ）」。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 內容 1 -->
+                <div id="trivia-content-1" class="trivia-panel hidden grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    <div class="md:col-span-4 flex justify-center">
+                        <div class="w-40 h-40 rounded-3xl bg-red-100 border-4 border-pikaBlack flex flex-col items-center justify-center p-4 text-center shadow-inner">
+                            <i class="fa-solid fa-bottle-droplet text-4xl text-pikaRed mb-2"></i>
+                            <span class="font-black text-sm text-pikaRed">無醬不歡！<br>最愛番茄醬</span>
+                        </div>
+                    </div>
+                    <div class="md:col-span-8 space-y-3">
+                        <h3 class="font-black text-2xl text-pikaBlack">抱著番茄醬瓶露出幸福表情</h3>
+                        <p class="text-gray-700 leading-relaxed">
+                            在經典動畫第 42 集《對決！寶可夢道場》中，小智一行人去餐廳吃飯時，比卡超對桌上的<strong>番茄醬</strong>一見鍾情，甚至抱著整支番茄醬瓶舔得津津有味！
+                        </p>
+                        <p class="text-gray-700 leading-relaxed">
+                            後來飛天螳螂一刀劈開了番茄醬瓶，比卡超當場心碎流淚的經典畫面，成為了無數香港及全球觀眾心中最深刻的名場面之一。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 內容 2 -->
+                <div id="trivia-content-2" class="trivia-panel hidden grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    <div class="md:col-span-4 flex justify-center">
+                        <div class="w-40 h-40 rounded-3xl bg-pink-100 border-4 border-pikaBlack flex flex-col items-center justify-center p-4 text-center shadow-inner">
+                            <i class="fa-solid fa-heart text-4xl text-pink-500 mb-2"></i>
+                            <span class="font-black text-sm text-pink-700">愛心形狀尾巴<br>女生專屬特徵</span>
+                        </div>
+                    </div>
+                    <div class="md:col-span-8 space-y-3">
+                        <h3 class="font-black text-2xl text-pikaBlack">一眼分辨比卡超的性別！</h3>
+                        <p class="text-gray-700 leading-relaxed">
+                            自《寶可夢 鑽石／珍珠》世代開始，寶可夢加入了性別外觀差異。<strong>雄性比卡超</strong>的尾巴末端是平直的閃電形狀（小智的比卡超就是男生）；
+                        </p>
+                        <p class="text-gray-700 leading-relaxed">
+                            而<strong>雌性比卡超</strong>的尾巴末端則有一個明顯的凹槽，看起來就像一顆可愛的<strong>愛心形狀</strong>！你可以回到網頁頂部點擊「切換性別」按鈕親自看看差異！
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. 互動彩蛋小遊戲：摸摸比卡超充電站 -->
+    <section id="minigame" class="py-12 pb-20 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="bg-gradient-to-b from-pikaBlack to-gray-900 rounded-3xl p-6 sm:p-10 border-4 border-pikaYellow shadow-2xl text-white text-center relative overflow-hidden">
+            
+            <div class="inline-block bg-pikaYellow text-pikaBlack font-black text-xs px-3 py-1 rounded-full mb-3">
+                互動小遊戲 • MINI GAME
+            </div>
+            <h2 class="font-display font-black text-3xl sm:text-4xl text-pikaYellow mb-2">
+                比卡超十萬伏特充電站 ⚡
+            </h2>
+            <p class="text-gray-300 text-sm sm:text-base mb-8">
+                快速點擊或撫摸下方的比卡超累積電力！當電力達到 <strong>100%</strong> 時，將會釋放全螢幕超強放電特效！
+            </p>
+
+            <!-- 電力進度條 -->
+            <div class="max-w-md mx-auto mb-8">
+                <div class="flex justify-between items-end mb-2">
+                    <span class="text-xs font-bold text-gray-400">目前蓄電量</span>
+                    <span id="charge-percentage" class="font-display font-black text-3xl text-pikaYellow">0%</span>
+                </div>
+                <div class="w-full h-6 bg-gray-800 rounded-full p-1 border-2 border-pikaYellow overflow-hidden">
+                    <div id="charge-bar" class="h-full bg-gradient-to-r from-yellow-400 via-pikaYellow to-pikaRed rounded-full transition-all duration-150" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- 互動比卡超按鈕區 -->
+            <div class="relative inline-block">
+                <button id="pet-game-btn" onclick="chargePikachu()" class="w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-pikaYellow hover:bg-pikaBright active:scale-90 border-4 border-white shadow-[0_0_30px_rgba(255,215,0,0.5)] flex flex-col items-center justify-center transition-all cursor-pointer select-none mx-auto group">
+                    <!-- 可愛表情臉部 -->
+                    <div class="relative w-32 h-24">
+                        <!-- 眼睛 -->
+                        <div class="absolute top-3 left-4 w-5 h-5 bg-pikaBlack rounded-full">
+                            <div class="w-2 h-2 bg-white rounded-full ml-1 mt-0.5"></div>
+                        </div>
+                        <div class="absolute top-3 right-4 w-5 h-5 bg-pikaBlack rounded-full">
+                            <div class="w-2 h-2 bg-white rounded-full ml-1 mt-0.5"></div>
+                        </div>
+                        <!-- 臉頰 -->
+                        <div class="game-cheek absolute bottom-2 left-1 w-7 h-7 bg-pikaRed rounded-full border-2 border-pikaBlack transition-transform group-active:scale-125"></div>
+                        <div class="game-cheek absolute bottom-2 right-1 w-7 h-7 bg-pikaRed rounded-full border-2 border-pikaBlack transition-transform group-active:scale-125"></div>
+                        <!-- 嘴巴 -->
+                        <div class="absolute bottom-4 left-1/2 -translate-x-1/2 font-black text-pikaBlack text-xl">ω</div>
+                    </div>
+                    <span class="font-black text-pikaBlack text-sm mt-2 bg-white/80 px-3 py-0.5 rounded-full">摸摸我充電！</span>
+                </button>
+            </div>
+
+            <div class="mt-6 text-xs text-gray-400">
+                已釋放十萬伏特次數：<span id="discharge-count" class="text-pikaYellow font-black text-base">0</span> 次
+            </div>
+        </div>
+    </section>
+
+    <!-- 頁尾 -->
+    <footer class="bg-pikaBlack text-gray-400 py-8 border-t-4 border-pikaYellow text-center text-xs sm:text-sm">
+        <div class="max-w-6xl mx-auto px-4 space-y-2">
+            <p class="font-bold text-white">比卡超 PIKACHU #0025 互動粉絲圖鑑網頁</p>
+            <p>本網頁為互動展示設計，Pokémon 及相關角色名稱版權均屬 Nintendo / Creatures Inc. / GAME FREAK inc. 所有。</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript 互動與音效邏輯 -->
+    <script>
+        // --- 1. 音效系統 (使用 Tone.js 合成電氣與互動音效，無需外部音檔) ---
+        let soundEnabled = true;
+        let synth = null;
+        let noiseSynth = null;
+
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                noiseSynth = new Tone.NoiseSynth({
+                    noise: { type: 'white' },
+                    envelope: { attack: 0.01, decay: 0.25, sustain: 0, release: 0.1 }
+                }).toDestination();
+            }
+        }
+
+        document.getElementById('sound-toggle').addEventListener('click', async () => {
+            if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+                await Tone.start();
+            }
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            const text = document.getElementById('sound-text');
+            if (soundEnabled) {
+                icon.className = 'fa-solid fa-volume-high text-pikaBlack';
+                text.textContent = '音效：開';
+                playPikaChirp();
+            } else {
+                icon.className = 'fa-solid fa-volume-xmark text-gray-400';
+                text.textContent = '音效：關';
+            }
+        });
+
+        // 模擬比卡超可愛叫聲
+        async function playPikaChirp() {
+            if (!soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') await Tone.start();
+                initAudio();
+                const now = Tone.now();
+                synth.triggerAttackRelease("E5", "16n", now);
+                synth.triggerAttackRelease("A5", "8n", now + 0.08);
+            } catch (e) {}
+        }
+
+        // 模擬閃電轟鳴音效
+        async function playThunderSound() {
+            if (!soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') await Tone.start();
+                initAudio();
+                const now = Tone.now();
+                noiseSynth.triggerAttackRelease("0.4", now);
+                synth.triggerAttackRelease(["C2", "G2", "C3"], "0.3", now);
+                synth.triggerAttackRelease(["E5", "B5"], "16n", now + 0.05);
+            } catch (e) {}
+        }
+
+        // --- 2. Canvas 動態閃電特效引擎 ---
+        const canvas = document.getElementById('lightning-canvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function drawBolt(startX, startY, endX, endY, displace) {
+            if (displace < 4) {
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(endX, endY);
+                ctx.stroke();
+            } else {
+                let midX = (startX + endX) / 2;
+                let midY = (startY + endY) / 2;
+                midX += (Math.random() - 0.5) * displace;
+                midY += (Math.random() - 0.5) * displace;
+                drawBolt(startX, startY, midX, midY, displace / 2);
+                drawBolt(midX, midY, endX, endY, displace / 2);
+            }
+        }
+
+        function triggerThunderbolt() {
+            playThunderSound();
+
+            // 畫面震動與黃光閃爍
+            document.body.classList.remove('shake-active');
+            void document.body.offsetWidth; // 觸發重繪
+            document.body.classList.add('shake-active');
+
+            const flash = document.getElementById('flash-overlay');
+            flash.style.opacity = '0.65';
+            setTimeout(() => { flash.style.opacity = '0'; }, 150);
+
+            // 比卡超臉頰發光
+            const cheekL = document.getElementById('cheek-left');
+            const cheekR = document.getElementById('cheek-right');
+            if (cheekL && cheekR) {
+                cheekL.setAttribute('fill', '#FFF176');
+                cheekR.setAttribute('fill', '#FFF176');
+                setTimeout(() => {
+                    cheekL.setAttribute('fill', '#FF3B30');
+                    cheekR.setAttribute('fill', '#FF3B30');
+                }, 400);
+            }
+
+            // 繪製多道閃電
+            let frames = 0;
+            function animateLightning() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                if (frames < 12) {
+                    ctx.shadowBlur = 20;
+                    ctx.shadowColor = '#FFD700';
+                    ctx.strokeStyle = '#FFFFFF';
+                    ctx.lineWidth = 4;
+
+                    for (let i = 0; i < 3; i++) {
+                        const startX = Math.random() * canvas.width;
+                        const endX = Math.random() * canvas.width;
+                        drawBolt(startX, 0, endX, canvas.height, 140);
+                    }
+                    frames++;
+                    requestAnimationFrame(animateLightning);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            animateLightning();
+        }
+
+        // --- 3. 切換比卡超性別形態 (雄性閃電尾 vs 雌性愛心尾) ---
+        let isFemale = false;
+        function toggleGenderForm() {
+            isFemale = !isFemale;
+            playPikaChirp();
+
+            const femaleTip = document.getElementById('female-tail-tip');
+            const btnText = document.getElementById('gender-btn-text');
+            const icon = document.getElementById('gender-icon');
+
+            if (isFemale) {
+                femaleTip.classList.remove('hidden');
+                btnText.textContent = '切換：雌性（愛心尾）';
+                icon.className = 'fa-solid fa-venus text-pink-500 mr-2 text-lg';
+            } else {
+                femaleTip.classList.add('hidden');
+                btnText.textContent = '切換：雄性（閃電尾）';
+                icon.className = 'fa-solid fa-mars text-blue-600 mr-2 text-lg';
+            }
+        }
+
+        function petPikachuHero() {
+            playPikaChirp();
+            const svg = document.getElementById('pikachu-svg');
+            svg.classList.add('scale-110');
+            setTimeout(() => svg.classList.remove('scale-110'), 200);
+        }
+
+        // --- 4. 經典招式互動展示 ---
+        function executeMove(moveName) {
+            const statusText = document.getElementById('move-status-text');
+            const heroSvg = document.getElementById('pikachu-svg');
+
+            // 清除舊動畫
+            heroSvg.classList.remove('anim-quick-attack', 'anim-iron-tail');
+            void heroSvg.offsetWidth;
+
+            if (moveName === 'thunderbolt') {
+                statusText.innerHTML = '⚡ 比卡超使出了 <span class="text-pikaYellow">十萬伏特</span>！效果絕佳！';
+                triggerThunderbolt();
+            } else if (moveName === 'quickattack') {
+                statusText.innerHTML = '💨 比卡超使出了 <span class="text-gray-300">電光一閃</span>！速度極快，搶得先機！';
+                playPikaChirp();
+                heroSvg.classList.add('anim-quick-attack');
+            } else if (moveName === 'irontail') {
+                statusText.innerHTML = '🛡️ 比卡超使出了 <span class="text-slate-300">鐵尾</span>！尾巴閃耀著鋼鐵光芒！';
+                playPikaChirp();
+                heroSvg.classList.add('anim-iron-tail');
+            } else if (moveName === 'electroball') {
+                statusText.innerHTML = '☀️ 比卡超凝聚高壓電氣，發射出巨大的 <span class="text-pikaYellow">電球</span>！';
+                triggerThunderbolt();
+            }
+        }
+
+        // --- 5. 冷知識分頁切換 ---
+        function switchTrivia(index) {
+            playPikaChirp();
+            // 更新分頁按鈕樣式
+            document.querySelectorAll('.trivia-tab').forEach((tab, i) => {
+                if (i === index) {
+                    tab.classList.add('bg-pikaYellow', 'text-pikaBlack');
+                    tab.classList.remove('text-gray-600', 'hover:bg-yellow-50');
+                } else {
+                    tab.classList.remove('bg-pikaYellow', 'text-pikaBlack');
+                    tab.classList.add('text-gray-600', 'hover:bg-yellow-50');
+                }
+            });
+
+            // 顯示對應內容
+            document.querySelectorAll('.trivia-panel').forEach((panel, i) => {
+                if (i === index) {
+                    panel.classList.remove('hidden');
+                    panel.classList.add('grid');
+                } else {
+                    panel.classList.add('hidden');
+                    panel.classList.remove('grid');
+                }
+            });
+        }
+
+        // --- 6. 互動彩蛋小遊戲：摸摸比卡超充電 ---
+        let currentCharge = 0;
+        let dischargeCount = 0;
+
+        function chargePikachu() {
+            currentCharge += 15;
+            if (currentCharge > 100) currentCharge = 100;
+
+            const bar = document.getElementById('charge-bar');
+            const percentText = document.getElementById('charge-percentage');
+            
+            bar.style.width = currentCharge + '%';
+            percentText.textContent = currentCharge + '%';
+
+            if (currentCharge >= 100) {
+                // 集滿 100% 觸發大放電！
+                dischargeCount++;
+                document.getElementById('discharge-count').textContent = dischargeCount;
+                triggerThunderbolt();
+
+                setTimeout(() => {
+                    currentCharge = 0;
+                    bar.style.width = '0%';
+                    percentText.textContent = '0%';
+                }, 600);
+            } else {
+                playPikaChirp();
+            }
+        }
+    </script>
+</body>
+</html>
